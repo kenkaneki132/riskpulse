@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements.txt pytest httpx
+      - run: pytest
+      - name: Drift scenario end to end
+        run: python scripts/simulate.py --out /tmp/replay.json
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t riskpulse .
+      - name: Smoke test the image
+        run: |
+          docker run -d --name rp -p 8000:8000 riskpulse
+          for i in $(seq 1 30); do curl -fs localhost:8000/health && break; sleep 1; done
+          curl -fs -X POST localhost:8000/score -H 'content-type: application/json' \
+            -d '{"amount":1800,"hour":2,"merchant_category":"electronics","distance_km":150,"new_device":true,"txns_last_hour":6,"account_age_days":12,"foreign":true}'
+          curl -fs localhost:8000/metrics | grep riskpulse_decisions_total

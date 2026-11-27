@@ -1,0 +1,38 @@
+groups:
+  - name: riskpulse
+    rules:
+      - alert: InputDrift
+        expr: max(riskpulse_feature_psi) >= 0.25
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "Input drift: a feature's PSI has been >= 0.25 for 10 minutes"
+          description: "Check /monitoring for which features moved; retrain on a recent window if the shift is real."
+
+      - alert: ReviewQueueOverBudget
+        expr: riskpulse_review_rate > 0.045
+        for: 15m
+        labels: { severity: page }
+        annotations:
+          summary: "Review queue above 1.5x the 3% analyst budget"
+
+      - alert: ScoreDistributionShift
+        expr: riskpulse_prediction_psi >= 0.25
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The model's score distribution moved away from training"
+
+      - alert: OnlineRecallDrop
+        expr: riskpulse_online_recall < 0.2
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Recall at the review threshold fell below 20% on labeled feedback"
+
+      - alert: SlowInference
+        expr: histogram_quantile(0.95, sum by (le) (rate(riskpulse_inference_seconds_bucket[5m]))) > 0.05
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "p95 model inference above 50 ms"

@@ -1,0 +1,22 @@
+# docker compose up --build   ->  dashboard http://localhost:8000  ·  Prometheus http://localhost:9090
+# (port 8000 taken? RISKPULSE_PORT=8040 docker compose up --build)
+services:
+  api:
+    build: .
+    ports: ["${RISKPULSE_PORT:-8000}:8000"]   # RISKPULSE_PORT=8040 docker compose up if 8000 is taken
+    environment:
+      RISKPULSE_DEMO: "1"            # set to "0" in production to hide /demo/*
+    volumes:
+      - models:/app/models           # promotions and rollbacks survive restarts
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["9090:9090"]
+    depends_on: [api]
+
+volumes:
+  models:

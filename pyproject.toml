@@ -1,0 +1,26 @@
+[project]
+name = "riskpulse"
+version = "1.0.0"
+description = "Real-time fraud scoring with drift monitoring, a model registry and gated retraining"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "scikit-learn>=1.4",
+  "joblib>=1.3",
+  "fastapi>=0.110",
+  "pydantic>=2.5",
+  "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[tool.setuptools]
+packages = ["riskpulse"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
